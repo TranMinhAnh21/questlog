@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Quest Log" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>Embedded & FPGA Quest Log</title>
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131a2a;
+      --surface-2: #1a2336;
+      --border: #25314d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --tech: #38bdf8;
+      --exec: #a855f7;
+      --career: #f59e0b;
+      --vital: #10b981;
+      --accent: #3b82f6;
+      --danger: #ef4444;
+      --safe-top: env(safe-area-inset-top, 20px);
+      --safe-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior-y: none;
+      min-height: 100vh;
+    }
+
+    body {
+      padding-top: calc(var(--safe-top) + 12px);
+      padding-bottom: calc(var(--safe-bottom) + 84px);
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* HUD Header */
+    .hud-card {
+      background: linear-gradient(145deg, #131a2a 0%, #0f1523 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .player-name {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .player-title {
+      font-size: 12px;
+      color: var(--tech);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .lv-badge {
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--tech);
+      font-weight: 800;
+      font-size: 14px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .prestige-tag {
+      display: inline-block;
+      background: linear-gradient(90deg, #f59e0b, #eab308);
+      color: #0b0f19;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .xp-bar-wrap {
+      background: #080b12;
+      height: 10px;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      margin-bottom: 6px;
+    }
+
+    .xp-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      width: 0%;
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+    }
+
+    .hud-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .mini-stat {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .mini-stat .val {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .mini-stat .lbl {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Filter Pills */
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+
+    .pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 13px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Quest Card */
+    .quest-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      transition: transform 0.12s ease;
+    }
+
+    .quest-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .quest-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .quest-badges {
+      display: flex;
+      gap: 6px;
+      margin-top: 5px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+
+    .b-TECH { background: rgba(56, 189, 248, 0.15); color: var(--tech); }
+    .b-EXEC { background: rgba(168, 85, 247, 0.15); color: var(--exec); }
+    .b-CAREER { background: rgba(245, 158, 11, 0.15); color: var(--career); }
+    .b-VITAL { background: rgba(16, 185, 129, 0.15); color: var(--vital); }
+    .b-cat { background: rgba(148, 163, 184, 0.12); color: var(--muted); }
+
+    .quest-pct {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--tech);
+      min-width: 42px;
+      text-align: right;
+    }
+
+    .prog-track {
+      height: 7px;
+      background: #080b12;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .prog-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      padding: 10px 12px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s;
+    }
+
+    .task-item:active {
+      transform: scale(0.97);
+    }
+
+    .checkbox {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 2px solid #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 900;
+      color: #0b0f19;
+      transition: all 0.15s;
+    }
+
+    .task-item.done .checkbox {
+      background: var(--vital);
+      border-color: var(--vital);
+    }
+
+    .task-text {
+      font-size: 13px;
+      line-height: 1.35;
+      flex: 1;
+    }
+
+    .task-item.done .task-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .task-xp {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--tech);
+    }
+
+    .claim-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(90deg, #10b981, #059669);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+      animation: pulse 1.6s infinite;
+    }
+
+    .claimed-tag {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--vital);
+      background: rgba(16, 185, 129, 0.1);
+      padding: 7px;
+      border-radius: 9px;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
+
+    /* Daily Quests */
+    .streak-banner {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(234, 88, 12, 0.12));
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .streak-count {
+      font-size: 20px;
+      font-weight: 900;
+      color: #fbbf24;
+    }
+
+    .btn-sm {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-sm:active { transform: scale(0.95); }
+
+    /* Stats & Radar */
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .pillar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .pillar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .pillar-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .radar-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .prestige-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .prestige-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 800;
+      font-size: 13px;
+      margin-top: 10px;
+      cursor: pointer;
+      background: #1e293b;
+      color: #64748b;
+    }
+
+    .prestige-btn.ready {
+      background: linear-gradient(90deg, #f59e0b, #ea580c);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.5);
+      animation: pulse 1.5s infinite;
+    }
+
+    /* Form & Backup */
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .form-control {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .primary-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 11px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .primary-btn:active { transform: scale(0.97); }
+
+    .backup-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    /* Bottom Tab Bar */
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(19, 26, 42, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding-top: 8px;
+      padding-bottom: calc(var(--safe-bottom) + 6px);
+      z-index: 100;
+    }
+
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+
+    .tab-item.active {
+      color: var(--tech);
+    }
+
+    .tab-icon {
+      font-size: 19px;
+      line-height: 1;
+    }
+
+    /* Toast / Level Up Modal */
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 12px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-120px);
+      background: #1e293b;
+      border: 1px solid var(--tech);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      z-index: 999;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast">🎉 +15 XP!</div>
+
+  <div class="container">
+    <!-- RPG HUD Header -->
+    <div class="hud-card">
+      <div class="hud-top">
+        <div>
+          <div class="player-name">TRAN MINH ANH <span id="prestige-badge" class="prestige-tag" style="display:none;">★ PRESTIGE I</span></div>
+          <div class="player-title" id="player-title">Hardware Intern • ĐTVT HaUI</div>
+        </div>
+        <div class="lv-badge">LV <span id="hud-lv">1</span></div>
+      </div>
+
+      <div class="xp-bar-wrap">
+        <div class="xp-bar-fill" id="hud-xp-bar"></div>
+      </div>
+      <div class="hud-meta">
+        <span>XP: <strong id="hud-xp">0</strong> / <span id="hud-next-xp">200</span></span>
+        <span>Tiến độ tổng: <strong id="hud-overall-pct">0%</strong></span>
+      </div>
+
+      <div class="mini-stats">
+        <div class="mini-stat">
+          <div class="val" style="color: var(--tech);">3.10 → 3.20</div>
+          <div class="lbl">Mục tiêu GPA</div>
+        </div>
+        <div class="mini-stat">
+          <div class="val" id="hud-quests-done">0/0</div>
+          <div class="lbl">Quest Hoàn Thành</div>
+        </div>
+        <div class="mini-stat">
+          <div class="val" style="color: #fbbf24;">🔥 <span id="hud-streak">0</span></div>
+          <div class="lbl">Ngày Streak</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 1: QUESTS -->
+    <div id="view-quests" class="view active">
+      <div class="filter-row" id="filter-bar">
+        <div class="pill active" data-filter="ALL">Tất cả</div>
+        <div class="pill" data-filter="PROJECT">Dự án thực chiến</div>
+        <div class="pill" data-filter="UNI">Lộ trình 4 năm</div>
+        <div class="pill" data-filter="TECH">TECH</div>
+        <div class="pill" data-filter="EXEC">EXEC</div>
+        <div class="pill" data-filter="CAREER">CAREER</div>
+        <div class="pill" data-filter="VITAL">VITAL</div>
+      </div>
+      <div id="quest-list"></div>
+    </div>
+
+    <!-- VIEW 2: DAILY QUESTS -->
+    <div id="view-daily" class="view">
+      <div class="streak-banner">
+        <div>
+          <div style="font-size:12px; color:#fde68a; font-weight:700;">CHUỖI KỶ LUẬT HÀNG NGÀY</div>
+          <div class="streak-count">🔥 <span id="daily-streak-val">0</span> Ngày Liên Tiếp</div>
+        </div>
+        <button class="btn-sm" onclick="simulateNextDay()">⏭️ Qua ngày mới</button>
+      </div>
+      <div class="quest-card">
+        <div class="quest-header">
+          <div>
+            <div class="quest-title">Nhiệm vụ lặp lại hôm nay</div>
+            <div class="quest-badges"><span class="badge b-cat">Tự động reset mỗi ngày • +25 XP/mục</span></div>
+          </div>
+          <div class="quest-pct" id="daily-pct">0%</div>
+        </div>
+        <div class="prog-track">
+          <div class="prog-fill" id="daily-bar" style="background: var(--career); width: 0%;"></div>
+        </div>
+        <div class="task-list" id="daily-list"></div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: STATS & PRESTIGE -->
+    <div id="view-stats" class="view">
+      <div class="pillar-grid" id="pillar-grid"></div>
+
+      <div class="radar-box">
+        <div style="font-size:13px; font-weight:700; margin-bottom:10px; color:var(--muted);">BIỂU ĐỒ CÂN BẰNG 4 TRỤ CỘT</div>
+        <svg id="radar-svg" width="240" height="240" viewBox="0 0 240 240"></svg>
+      </div>
+
+      <div class="prestige-box">
+        <div style="font-size:14px; font-weight:800;">CHUYỂN CẤP NGHỀ NGHIỆP (PRESTIGE)</div>
+        <div style="font-size:12px; color:var(--muted); margin-top:5px;" id="prestige-desc">
+          Hoàn thành 100% nhiệm vụ hiện tại để chuyển cấp lên Fresher Engineer và mở khóa Act II.
+        </div>
+        <button id="prestige-btn" class="prestige-btn" onclick="triggerPrestige()">🔒 Chưa đủ 100% nhiệm vụ</button>
+      </div>
+    </div>
+
+    <!-- VIEW 4: ADD & BACKUP -->
+    <div id="view-manage" class="view">
+      <div class="form-card">
+        <div style="font-size:15px; font-weight:800; margin-bottom:12px;">+ Thêm Quest Mới</div>
+        <div class="form-group">
+          <label>Tên Dự án / Nhiệm vụ</label>
+          <input type="text" id="new-title" class="form-control" placeholder="VD: Thiết kế mạch nguồn Buck 5V" />
+        </div>
+        <div class="form-group">
+          <label>Trụ cột chính & Phân loại</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <select id="new-pillar" class="form-control">
+              <option value="TECH">TECH (Chuyên môn)</option>
+              <option value="EXEC">EXEC (Thực thi)</option>
+              <option value="CAREER">CAREER (Sự nghiệp)</option>
+              <option value="VITAL">VITAL (Thể chất)</option>
+            </select>
+            <select id="new-cat" class="form-control">
+              <option value="PROJECT">Dự án thực chiến</option>
+              <option value="UNI">Lộ trình đại học</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Các đầu việc nhỏ (mỗi dòng 1 việc)</label>
+          <textarea id="new-tasks" class="form-control" rows="4" placeholder="Vẽ sơ đồ nguyên lý&#10;Layout PCB 2 lớp&#10;Đo kiểm ripple đầu ra"></textarea>
+        </div>
+        <button class="primary-btn" onclick="addNewQuest()">Tạo Quest Mới</button>
+      </div>
+
+      <div class="form-card">
+        <div style="font-size:14px; font-weight:800; margin-bottom:6px;">Đồng bộ & Sao lưu Dữ liệu</div>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">Xuất file JSON để chuyển tiến độ giữa Windows PC và iPhone.</div>
+        <div class="backup-row">
+          <button class="btn-sm" onclick="exportData()">📤 Xuất JSON</button>
+          <button class="btn-sm" onclick="document.getElementById('import-file').click()">📥 Nhập JSON</button>
+        </div>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)" />
+        <button class="btn-sm" style="width:100%; margin-top:10px; color:var(--danger); border-color:rgba(239,68,68,0.3);" onclick="resetDefault()">🔄 Khôi phục dữ liệu mặc định</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Tab Bar -->
+  <nav class="tab-bar">
+    <div class="tab-item active" onclick="switchTab('quests', this)">
+      <div class="tab-icon">🎯</div>
+      <div>Nhiệm vụ</div>
+    </div>
+    <div class="tab-item" onclick="switchTab('daily', this)">
+      <div class="tab-icon">🔥</div>
+      <div>Hàng ngày</div>
+    </div>
+    <div class="tab-item" onclick="switchTab('stats', this)">
+      <div class="tab-icon">📊</div>
+      <div>Chỉ số</div>
+    </div>
+    <div class="tab-item" onclick="switchTab('manage', this)">
+      <div class="tab-icon">⚙️</div>
+      <div>Thêm / Lưu</div>
+    </div>
+  </nav>
+
+  <script>
+    // Generate crisp iOS App Icon dynamically
+    (function generateAppIcon() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 512, 512);
+      grad.addColorStop(0, '#0f172a');
+      grad.addColorStop(1, '#1e3a8a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Chip frame
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 18;
+      ctx.strokeRect(136, 136, 240, 240);
+
+      // Pins
+      ctx.fillStyle = '#38bdf8';
+      for (let i = 0; i < 4; i++) {
+        const pos = 172 + i * 52;
+        ctx.fillRect(96, pos, 40, 16);
+        ctx.fillRect(376, pos, 40, 16);
+        ctx.fillRect(pos, 96, 16, 40);
+        ctx.fillRect(pos, 376, 16, 40);
+      }
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 74px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('QL', 256, 262);
+
+      document.getElementById('apple-touch-icon').href = canvas.toDataURL('image/png');
+    })();
+
+    const PILLAR_COLORS = {
+      TECH: '#38bdf8',
+      EXEC: '#a855f7',
+      CAREER: '#f59e0b',
+      VITAL: '#10b981'
+    };
+
+    const PILLAR_NAMES = {
+      TECH: 'Chuyên môn Kỹ thuật',
+      EXEC: 'Thực thi & Kỷ luật',
+      CAREER: 'Sự nghiệp & Ngoại ngữ',
+      VITAL: 'Thể chất & Tinh thần'
+    };
+
+    const DEFAULT_STATE = {
+      prestige: 0,
+      streak: 3,
+      lastDate: new Date().toDateString(),
+      bonusXp: { TECH: 0, EXEC: 0, CAREER: 0, VITAL: 0 },
+      dailyTasks: [
+        { id: 'd1', text: 'Deep Work 90 phút không xao nhãng', pillar: 'EXEC', done: false },
+        { id: 'd2', text: 'Ngủ trước 12h30 & giãn cơ mục tiêu 1m75', pillar: 'VITAL', done: false },
+        { id: 'd3', text: 'Đọc 15 phút Datasheet / Code thanh ghi / RTL', pillar: 'TECH', done: false },
+        { id: 'd4', text: '15 phút Tiếng Anh chuyên ngành / dọn GitHub', pillar: 'CAREER', done: false }
+      ],
+      quests: [
+        {
+          id: 'q1',
+          title: 'Ôn thi Vi điều khiển STM32F103C6 (Keil & Proteus)',
+          cat: 'PROJECT',
+          pillar: 'TECH',
+          rewardXp: 150,
+          claimed: false,
+          tasks: [
+            { text: 'Cấu hình Timer 3 CH1 PWM 2 kHz & nút nhấn đổi Duty Cycle', done: true },
+            { text: 'Làm chủ ngắt ngoài EXTI & TIM1 External Counter', done: false },
+            { text: 'Quét LED 7 thanh & tối ưu code thanh ghi chuẩn đề thi', done: false }
+          ]
+        },
+        {
+          id: 'q2',
+          title: 'Đồ án IoT Smart Farm ESP32 Phần cứng',
+          cat: 'PROJECT',
+          pillar: 'TECH',
+          rewardXp: 180,
+          claimed: false,
+          tasks: [
+            { text: 'Đọc cảm biến DHT22, độ ẩm đất, ánh sáng & hiển thị OLED', done: true },
+            { text: 'Điều khiển Relay bơm/quạt & chuyển chế độ Auto/User', done: true },
+            { text: 'Hoàn thiện kết nối Blynk IoT & đóng gói tài liệu kỹ thuật', done: false }
+          ]
+        },
+        {
+          id: 'q3',
+          title: 'Hệ thống định vị & gọi điện Arduino R3 + A7680C',
+          cat: 'PROJECT',
+          pillar: 'TECH',
+          rewardXp: 140,
+          claimed: false,
+          tasks: [
+            { text: 'Giao tiếp UART SoftwareSerial & quét bàn phím ma trận', done: true },
+            { text: 'Xử lý tập lệnh AT gọi điện & lấy tọa độ ổn định', done: false }
+          ]
+        },
+        {
+          id: 'q4',
+          title: 'Thực hành Thiết kế số FPGA (VHDL & Vivado)',
+          cat: 'PROJECT',
+          pillar: 'TECH',
+          rewardXp: 160,
+          claimed: false,
+          tasks: [
+            { text: 'Viết RTL module ALU, bộ đếm & máy trạng thái FSM', done: true },
+            { text: 'Viết Self-checking Testbench mô phỏng trên Vivado', done: false }
+          ]
+        },
+        {
+          id: 'q5',
+          title: 'Lộ trình Năm 1 – Năm 3 (107 Tín chỉ nền tảng)',
+          cat: 'UNI',
+          pillar: 'EXEC',
+          rewardXp: 200,
+          claimed: true,
+          tasks: [
+            { text: 'Hoàn thành khối kiến thức Đại cương & Toán kỹ thuật', done: true },
+            { text: 'Mạch điện tử, Kỹ thuật số (IC 7490/7447) & Vi xử lý', done: true },
+            { text: 'Mô phỏng Anten U-slot 2.4GHz trên HFSS & PLC Mitsubishi', done: true },
+            { text: 'Lập trình Mạng nơ-ron nhân tạo bằng NumPy & PyTorch', done: true }
+          ]
+        },
+        {
+          id: 'q6',
+          title: 'Chốt hạ Năm 4: 33 Tín chỉ cuối & Bằng Giỏi (≥ 3.20)',
+          cat: 'UNI',
+          pillar: 'EXEC',
+          rewardXp: 250,
+          claimed: false,
+          tasks: [
+            { text: 'Đã tích lũy 6/33 tín chỉ đạt điểm A', done: true },
+            { text: 'Đạt điểm B+/A môn Thực hành Vi điều khiển & Đồ án', done: false },
+            { text: 'Hoàn thành 27 tín chỉ còn lại giữ vững GPA ≥ 3.20', done: false }
+          ]
+        },
+        {
+          id: 'q7',
+          title: 'Chuẩn bị Hồ sơ Fresher Embedded / FPGA (Hà Nội)',
+          cat: 'PROJECT',
+          pillar: 'CAREER',
+          rewardXp: 180,
+          claimed: false,
+          tasks: [
+            { text: 'Đạt chứng chỉ TOEIC 805 (455L / 350R)', done: true },
+            { text: 'Đóng gói 3 repo dự án STM32, ESP32, VHDL chuẩn README lên GitHub', done: false },
+            { text: 'Hoàn thiện CV kỹ sư nhúng ứng tuyển Viettel / Lumi Vietnam', done: false }
+          ]
+        },
+        {
+          id: 'q8',
+          title: 'Nâng cấp Thể chất & Tối ưu chiều cao 1m75',
+          cat: 'PROJECT',
+          pillar: 'VITAL',
+          rewardXp: 120,
+          claimed: false,
+          tasks: [
+            { text: 'Thiết lập thước đo chuẩn tường & góc chụp kiểm tra tư thế', done: true },
+            { text: 'Duy trì giãn cơ cột sống & ngủ đủ giấc 30 ngày liên tục', done: false }
+          ]
+        }
+      ]
+    };
+
+    const ACT2_QUESTS = [
+      {
+        id: 'act2_1',
+        title: '[ACT II] Làm chủ FreeRTOS & Embedded Linux cơ bản',
+        cat: 'PROJECT',
+        pillar: 'TECH',
+        rewardXp: 250,
+        claimed: false,
+        tasks: [
+          { text: 'Triển khai đa nhiệm Task, Queue, Semaphore trên STM32', done: false },
+          { text: 'Build Embedded Linux cơ bản & viết Device Driver ký tự', done: false }
+        ]
+      },
+      {
+        id: 'act2_2',
+        title: '[ACT II] Thiết kế giao tiếp tốc độ cao AXI4 trên FPGA',
+        cat: 'PROJECT',
+        pillar: 'TECH',
+        rewardXp: 260,
+        claimed: false,
+        tasks: [
+          { text: 'Thiết kế khối IP chuẩn AXI4-Lite & AXI4-Stream trên Vivado', done: false },
+          { text: 'Đóng gói Timing Closure đạt chuẩn tần số thiết kế', done: false }
+        ]
+      },
+      {
+        id: 'act2_3',
+        title: '[ACT II] Chinh phục kỳ thử việc Kỹ sư Chính thức',
+        cat: 'PROJECT',
+        pillar: 'CAREER',
+        rewardXp: 300,
+        claimed: false,
+        tasks: [
+          { text: 'Đọc hiểu toàn bộ codebase & sơ đồ phần cứng dự án công ty', done: false },
+          { text: 'Hoàn thành module sản phẩm đầu tiên đúng deadline', done: false }
+        ]
+      }
+    ];
+
+    let state = null;
+    try {
+      const saved = localStorage.getItem('quest_log_ios_v2');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.quests) && parsed.quests.length > 0) {
+          state = parsed;
+        }
+      }
+    } catch (e) {
+      state = null;
+    }
+
+    if (!state) {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    let currentFilter = 'ALL';
+
+    // Check daily reset
+    const todayStr = new Date().toDateString();
+    if (state.lastDate !== todayStr) {
+      const allDone = state.dailyTasks.every(t => t.done);
+      if (!allDone) state.streak = 0;
+      state.dailyTasks.forEach(t => t.done = false);
+      state.lastDate = todayStr;
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('quest_log_ios_v2', JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      if (navigator.vibrate) navigator.vibrate(25);
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function calculateStats() {
+      const xpMap = {
+        TECH: state.bonusXp.TECH || 0,
+        EXEC: state.bonusXp.EXEC || 0,
+        CAREER: state.bonusXp.CAREER || 0,
+        VITAL: state.bonusXp.VITAL || 0
+      };
+
+      let totalTasks = 0;
+      let doneTasks = 0;
+      let completedQuests = 0;
+
+      state.quests.forEach(q => {
+        let qDone = 0;
+        q.tasks.forEach(t => {
+          totalTasks++;
+          if (t.done) {
+            doneTasks++;
+            qDone++;
+            xpMap[q.pillar] += 15;
+          }
+        });
+        if (q.tasks.length > 0 && qDone === q.tasks.length) {
+          completedQuests++;
+        }
+        if (q.claimed) {
+          xpMap[q.pillar] += q.rewardXp;
+        }
+      });
+
+      const totalXp = xpMap.TECH + xpMap.EXEC + xpMap.CAREER + xpMap.VITAL;
+      const level = Math.floor(totalXp / 200) + 1;
+      const curLvXp = totalXp % 200;
+      const overallPct = totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 100);
+
+      return { xpMap, totalXp, level, curLvXp, totalTasks, doneTasks, completedQuests, overallPct };
+    }
+
+    function getRankTitle(level, prestige) {
+      if (prestige > 0) return 'Fresher Embedded & FPGA Engineer';
+      if (level >= 9) return 'Viettel / Lumi Ready Engineer';
+      if (level >= 6) return 'Embedded & FPGA Apprentice';
+      if (level >= 3) return 'Firmware & RTL Builder';
+      return 'Hardware Intern • ĐTVT HaUI';
+    }
+
+    function renderAll() {
+      const stats = calculateStats();
+
+      // Update HUD
+      document.getElementById('hud-lv').textContent = stats.level;
+      document.getElementById('hud-xp').textContent = stats.curLvXp;
+      document.getElementById('hud-next-xp').textContent = 200;
+      document.getElementById('hud-xp-bar').style.width = `${(stats.curLvXp / 200) * 100}%`;
+      document.getElementById('hud-overall-pct').textContent = `${stats.overallPct}%`;
+      document.getElementById('hud-quests-done').textContent = `${stats.completedQuests}/${state.quests.length}`;
+      document.getElementById('hud-streak').textContent = state.streak;
+      document.getElementById('player-title').textContent = getRankTitle(stats.level, state.prestige);
+
+      const pBadge = document.getElementById('prestige-badge');
+      if (state.prestige > 0) {
+        pBadge.style.display = 'inline-block';
+        pBadge.textContent = `★ PRESTIGE ${state.prestige}`;
+      } else {
+        pBadge.style.display = 'none';
+      }
+
+      renderQuests();
+      renderDaily();
+      renderStatsAndRadar(stats);
+    }
+
+    function renderQuests() {
+      const list = document.getElementById('quest-list');
+      list.innerHTML = '';
+
+      const filtered = state.quests.filter(q => {
+        if (currentFilter === 'ALL') return true;
+        if (currentFilter === 'PROJECT' || currentFilter === 'UNI') return q.cat === currentFilter;
+        return q.pillar === currentFilter;
+      });
+
+      filtered.forEach(q => {
+        const doneCount = q.tasks.filter(t => t.done).length;
+        const pct = q.tasks.length ? Math.round((doneCount / q.tasks.length) * 100) : 0;
+        const color = PILLAR_COLORS[q.pillar] || '#38bdf8';
+
+        const card = document.createElement('div');
+        card.className = 'quest-card';
+
+        let tasksHtml = q.tasks.map((t, idx) => `
+          <div class="task-item ${t.done ? 'done' : ''}" onclick="toggleTask('${q.id}', ${idx})">
+            <div class="checkbox">${t.done ? '✓' : ''}</div>
+            <div class="task-text">${t.text}</div>
+            <div class="task-xp">+15 XP</div>
+          </div>
+        `).join('');
+
+        let actionHtml = '';
+        if (pct === 100 && !q.claimed) {
+          actionHtml = `<button class="claim-btn" onclick="claimQuest('${q.id}')">🎁 Nhận thưởng hoàn thành (+${q.rewardXp} ${q.pillar} XP)</button>`;
+        } else if (q.claimed) {
+          actionHtml = `<div class="claimed-tag">✓ Đã nhận thưởng +${q.rewardXp} ${q.pillar} XP</div>`;
+        }
+
+        card.innerHTML = `
+          <div class="quest-header">
+            <div>
+              <div class="quest-title">${q.title}</div>
+              <div class="quest-badges">
+                <span class="badge b-${q.pillar}">${q.pillar}</span>
+                <span class="badge b-cat">${q.cat === 'PROJECT' ? 'Dự án' : 'Đại học'}</span>
+              </div>
+            </div>
+            <div class="quest-pct" style="color:${color}">${pct}%</div>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" style="width:${pct}%; background:${color};"></div>
+          </div>
+          <div class="task-list">${tasksHtml}</div>
+          ${actionHtml}
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function toggleTask(qId, taskIdx) {
+      const quest = state.quests.find(q => q.id === qId);
+      if (!quest) return;
+      const prevLv = calculateStats().level;
+      quest.tasks[taskIdx].done = !quest.tasks[taskIdx].done;
+      saveState();
+      const newLv = calculateStats().level;
+
+      if (quest.tasks[taskIdx].done) {
+        if (newLv > prevLv) {
+          showToast(`🎊 LEVEL UP! Đạt Cấp ${newLv}`);
+        } else {
+          showToast(`+15 ${quest.pillar} XP`);
+        }
+      }
+      renderAll();
+    }
+
+    function claimQuest(qId) {
+      const quest = state.quests.find(q => q.id === qId);
+      if (!quest || quest.claimed) return;
+      const prevLv = calculateStats().level;
+      quest.claimed = true;
+      saveState();
+      const newLv = calculateStats().level;
+      if (newLv > prevLv) {
+        showToast(`🎊 LEVEL UP! Cấp ${newLv} (+${quest.rewardXp} XP)`);
+      } else {
+        showToast(`🏆 Đã nhận +${quest.rewardXp} ${quest.pillar} XP!`);
+      }
+      renderAll();
+    }
+
+    function renderDaily() {
+      document.getElementById('daily-streak-val').textContent = state.streak;
+      const doneCount = state.dailyTasks.filter(t => t.done).length;
+      const pct = Math.round((doneCount / state.dailyTasks.length) * 100);
+      document.getElementById('daily-pct').textContent = `${pct}%`;
+      document.getElementById('daily-bar').style.width = `${pct}%`;
+
+      const list = document.getElementById('daily-list');
+      list.innerHTML = state.dailyTasks.map((t, idx) => `
+        <div class="task-item ${t.done ? 'done' : ''}" onclick="toggleDaily(${idx})">
+          <div class="checkbox">${t.done ? '✓' : ''}</div>
+          <div class="task-text">${t.text}</div>
+          <div class="task-xp" style="color:${PILLAR_COLORS[t.pillar]}">+25 ${t.pillar}</div>
+        </div>
+      `).join('');
+    }
+
+    function toggleDaily(idx) {
+      const item = state.dailyTasks[idx];
+      item.done = !item.done;
+      if (item.done) {
+        state.bonusXp[item.pillar] = (state.bonusXp[item.pillar] || 0) + 25;
+        showToast(`🔥 +25 ${item.pillar} XP`);
+        if (state.dailyTasks.every(t => t.done)) {
+          state.streak += 1;
+          showToast(`🔥 Hoàn thành 100% Daily! Streak: ${state.streak} ngày`);
+        }
+      } else {
+        state.bonusXp[item.pillar] = Math.max(0, (state.bonusXp[item.pillar] || 0) - 25);
+      }
+      saveState();
+      renderAll();
+    }
+
+    function simulateNextDay() {
+      state.dailyTasks.forEach(t => t.done = false);
+      saveState();
+      showToast('🌅 Đã reset Daily Quests cho ngày mới!');
+      renderAll();
+    }
+
+    function renderStatsAndRadar(stats) {
+      const grid = document.getElementById('pillar-grid');
+      const pillars = ['TECH', 'EXEC', 'CAREER', 'VITAL'];
+      const levels = {};
+
+      grid.innerHTML = pillars.map(p => {
+        const xp = stats.xpMap[p];
+        const lv = Math.floor(xp / 100) + 1;
+        levels[p] = lv;
+        const pct = xp % 100;
+        const color = PILLAR_COLORS[p];
+        return `
+          <div class="pillar-card">
+            <div class="pillar-top" style="color:${color}">
+              <span>${p}</span>
+              <span>LV ${lv}</span>
+            </div>
+            <div class="pillar-sub">${PILLAR_NAMES[p]}</div>
+            <div class="prog-track" style="margin-bottom:4px;">
+              <div class="prog-fill" style="width:${pct}%; background:${color};"></div>
+            </div>
+            <div style="font-size:10px; color:var(--muted); text-align:right;">${xp} XP</div>
+          </div>
+        `;
+      }).join('');
+
+      // Draw SVG Radar
+      const svg = document.getElementById('radar-svg');
+      const cx = 120, cy = 120, maxR = 80;
+      const maxLv = Math.max(8, levels.TECH, levels.EXEC, levels.CAREER, levels.VITAL);
+
+      const getPt = (val, angleDeg) => {
+        const r = (Math.min(val, maxLv) / maxLv) * maxR;
+        const rad = (angleDeg * Math.PI) / 180;
+        return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+      };
+
+      const pTech = getPt(levels.TECH, -90);
+      const pExec = getPt(levels.EXEC, 0);
+      const pVital = getPt(levels.VITAL, 90);
+      const pCareer = getPt(levels.CAREER, 180);
+
+      svg.innerHTML = `
+        <circle cx="${cx}" cy="${cy}" r="${maxR}" fill="none" stroke="#25314d" stroke-width="1" />
+        <circle cx="${cx}" cy="${cy}" r="${maxR * 0.5}" fill="none" stroke="#25314d" stroke-dasharray="3,3" stroke-width="1" />
+        <line x1="${cx}" y1="${cy - maxR}" x2="${cx}" y2="${cy + maxR}" stroke="#25314d" stroke-width="1" />
+        <line x1="${cx - maxR}" y1="${cy}" x2="${cx + maxR}" y2="${cy}" stroke="#25314d" stroke-width="1" />
+        <polygon points="${pTech.join(',')} ${pExec.join(',')} ${pVital.join(',')} ${pCareer.join(',')}"
+                 fill="rgba(56, 189, 248, 0.25)" stroke="#38bdf8" stroke-width="2.5" />
+        <text x="${cx}" y="22" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="middle">TECH (${levels.TECH})</text>
+        <text x="235" y="${cy + 4}" fill="#a855f7" font-size="11" font-weight="bold" text-anchor="end">EXEC (${levels.EXEC})</text>
+        <text x="${cx}" y="226" fill="#10b981" font-size="11" font-weight="bold" text-anchor="middle">VITAL (${levels.VITAL})</text>
+        <text x="5" y="${cy + 4}" fill="#f59e0b" font-size="11" font-weight="bold" text-anchor="start">CAREER (${levels.CAREER})</text>
+      `;
+
+      // Prestige button state
+      const pBtn = document.getElementById('prestige-btn');
+      if (stats.overallPct === 100) {
+        pBtn.className = 'prestige-btn ready';
+        pBtn.textContent = '⚡ PRESTIGE: CHUYỂN CẤP KỸ SƯ (+400 XP)';
+      } else {
+        pBtn.className = 'prestige-btn';
+        pBtn.textContent = `🔒 Tiến độ hiện tại ${stats.overallPct}% (Cần 100%)`;
+      }
+    }
+
+    function triggerPrestige() {
+      const stats = calculateStats();
+      if (stats.overallPct < 100) {
+        showToast('Cần hoàn thành 100% nhiệm vụ trước!');
+        return;
+      }
+      state.prestige += 1;
+      state.bonusXp.TECH += 100;
+      state.bonusXp.EXEC += 100;
+      state.bonusXp.CAREER += 100;
+      state.bonusXp.VITAL += 100;
+      if (state.prestige === 1) {
+        state.quests = state.quests.concat(JSON.parse(JSON.stringify(ACT2_QUESTS)));
+      }
+      saveState();
+      showToast('🌟 CHÚC MỪNG PRESTIGE I: FRESHER ENGINEER!');
+      renderAll();
+    }
+
+    function addNewQuest() {
+      const title = document.getElementById('new-title').value.trim();
+      const pillar = document.getElementById('new-pillar').value;
+      const cat = document.getElementById('new-cat').value;
+      const rawTasks = document.getElementById('new-tasks').value.trim();
+
+      if (!title || !rawTasks) {
+        showToast('Vui lòng nhập tên và ít nhất 1 đầu việc!');
+        return;
+      }
+
+      const tasks = rawTasks.split('\n').map(line => line.trim()).filter(Boolean).map(text => ({
+        text,
+        done: false
+      }));
+
+      state.quests.unshift({
+        id: 'q_' + Date.now(),
+        title,
+        cat,
+        pillar,
+        rewardXp: tasks.length * 40 + 50,
+        claimed: false,
+        tasks
+      });
+
+      document.getElementById('new-title').value = '';
+      document.getElementById('new-tasks').value = '';
+      saveState();
+      showToast('✅ Đã thêm Quest mới!');
+      switchTab('quests', document.querySelector('.tab-item'));
+      renderAll();
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `quest_log_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('📤 Đã xuất file sao lưu JSON');
+    }
+
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && Array.isArray(parsed.quests)) {
+            state = parsed;
+            saveState();
+            renderAll();
+            showToast('📥 Đã khôi phục dữ liệu thành công!');
+          } else {
+            showToast('❌ File JSON không hợp lệ');
+          }
+        } catch (err) {
+          showToast('❌ Lỗi đọc file JSON');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetDefault() {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      renderAll();
+      showToast('🔄 Đã khôi phục dữ liệu mặc định');
+    }
+
+    // Tab Navigation
+    function switchTab(viewName, el) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + viewName).classList.add('active');
+      document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+      if (el) el.classList.add('active');
+    }
+
+    // Filter Pills
+    document.getElementById('filter-bar').addEventListener('click', (e) => {
+      if (!e.target.classList.contains('pill')) return;
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      e.target.classList.add('active');
+      currentFilter = e.target.getAttribute('data-filter');
+      renderQuests();
+    });
+
+    // Init
+    renderAll();
+  </script>
+</body>
+</html>
